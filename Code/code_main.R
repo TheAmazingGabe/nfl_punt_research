@@ -18,7 +18,7 @@ library(caret)
 
 library(ggrepel)  
 
-dir_mother <- "C:/Users/Default.DESKTOP-VSG6L5Q/OneDrive/Documents/nfl_data_analysis"
+dir_mother <- "C:\Users\Default.DESKTOP-VSG6L5Q\OneDrive\Documents\nfl_punt_research"
 #dir_mother <- "C:/Users/yamd/OneDrive - Baltimore Ravens/Important Ravens/Mentorship Materials/Gabriel McMahon/Models/"
 setwd(dir_mother)
 
@@ -92,9 +92,9 @@ df_punts <- df_punts |>
   mutate(humid = ifelse(is.na(humid), 45, humid)) |> 
   mutate(temp = ifelse(is.na(temp), 70, temp)) |> 
   mutate(penalty_yards = ifelse(is.na(penalty_yards), 0, penalty_yards)) |> 
-  mutate(in_tb = if_else(catch_pos == 0 | touchback == 1, 1, 0))|> 
+  mutate(in_tb = if_else(catch_pos == 0 | touchback == 1 | catch_pos == 20, 1, 0))|> 
   mutate(in_10 = if_else(catch_pos <= 10 & touchback == 0, 1, 0))|> 
-  mutate(in_20 = if_else(catch_pos <= 20 & touchback == 0, 1, 0))|> 
+  mutate(in_20 = if_else(catch_pos <= 19 & touchback == 0, 1, 0))|> 
   mutate(in_30 = if_else(catch_pos <= 30, 1, 0))|> 
   mutate(in_40 = if_else(catch_pos <= 40, 1, 0))
 
@@ -167,7 +167,7 @@ for (i in outcome_vars) {
   df_punts_train_predictors$outcome <- df_punts_train[[i]]
   
   # Fit logistic regression model with interaction term
-  step_model <- glm(outcome ~ ns(temp, df = 4) + ns(temp, df = 4) *  ns(yardline_100, df = 4) + ns(yardline_100, df = 4), 
+  step_model <- glm(outcome ~ ns(temp, df = 1) + ns(temp, df = 1) *  ns(yardline_100, df = 2) + ns(yardline_100, df = 2), 
                     data = df_punts_train_predictors, 
                     family = binomial)
   
@@ -219,12 +219,11 @@ for (i in outcome_vars) {
   ggsave(paste0(dir_mother, "/figures/", i, "_calibration.png"), plot = calib_plot, width = 8, height = 6, units = "in", dpi = 250)
   
   ## ---- Confusion Matrix ----
-  # Ensure both outcome and predicted class are factors with the same levels
   df_punts_test$pred_class <- ifelse(df_punts_test[[paste0(i, "_pred_test")]] > 0.5, "1", "0")
   df_punts_test$pred_class <- factor(df_punts_test$pred_class, levels = c("0", "1"))
-  df_punts_test$outcome <- factor(df_punts_test$pred_class, levels = c("0", "1"))
   
-  # Compute confusion matrix
+  df_punts_test$outcome <- factor(df_punts_test[[i]], levels = c(0, 1))
+  
   conf_matrix <- confusionMatrix(df_punts_test$pred_class, df_punts_test$outcome)
   
   # Print model results
