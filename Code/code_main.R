@@ -18,7 +18,7 @@ library(caret)
 
 library(ggrepel)  
 
-dir_mother <- "C:\Users\Default.DESKTOP-VSG6L5Q\OneDrive\Documents\nfl_punt_research"
+dir_mother <- "C:\\Users\\Default.DESKTOP-VSG6L5Q\\OneDrive\\Documents\\nfl_punt_research"
 #dir_mother <- "C:/Users/yamd/OneDrive - Baltimore Ravens/Important Ravens/Mentorship Materials/Gabriel McMahon/Models/"
 setwd(dir_mother)
 
@@ -174,6 +174,37 @@ for (i in outcome_vars) {
   
   # Save the final model
   save(step_model, file = paste0(i, "_final_model.RData"))
+
+  
+  
+  # Variable effects plot
+  df_hyp <- crossing(
+    temp = c(10, 30, 45, 70),
+    yardline_100 = min(df_punts_train_predictors$yardline_100):max(df_punts_train_predictors$yardline_100)
+  )
+  df_hyp$predicted <- predict(step_model, newdata = df_hyp, type = "response")
+  
+  var_effect_plot <- ggplot(df_hyp, aes(x = yardline_100, y = predicted, color = factor(temp), group = factor(temp))) +
+    geom_line(size = 1) +
+    labs(title = paste("Predicted Probability of", i),
+         x = "Field Position (Yardline_100)",
+         y = "Predicted Probability",
+         color = "Temperature (°F)") +
+    theme_minimal()
+  
+  ggsave(paste0(dir_mother, "/Figures/", i, "_variable_effects.png"), plot = var_effect_plot, width = 8, height = 6, dpi = 250)
+  
+  print(var_effect_plot)
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   
   ## ---- Predictions ----
   df_punts_train[[paste0(i, "_pred_train")]] <- predict(step_model, newdata = df_punts_train, type = "response")
